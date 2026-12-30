@@ -81,11 +81,14 @@
   // scaled down so it never overrides a real difference in items/day.
   const TIEBREAK = { income: 0, yield: 0.02 };
   const PREFSCALE = { income: 0.1, yield: 0.002 };
+  function normalizeLevel(value) {
+    return Math.max(0, Math.min(50, Math.round(Number(value) || 0)));
+  }
   /* Community star-chance model (Aisen's Palia Garden Planner, cited by the wiki):
    * base = 0.25 + (starSeeds ? 0.25 : 0) + level*0.02 ; Quality Boost adds +0.5, capped at 1.0.
    * The author labels this "NOT the actual in-game formula — based off player observations". */
   function starChanceOf(opts, hasQ) {
-    const level = opts.level != null ? opts.level : DEFAULT_OPT.level;
+    const level = normalizeLevel(opts.level);
     const starSeeds = opts.starSeeds != null ? opts.starSeeds : DEFAULT_OPT.starSeeds;
     const base = 0.25 + (starSeeds ? 0.25 : 0) + level * 0.02;
     return hasQ ? Math.min(1, base + 0.5) : base;
@@ -755,7 +758,8 @@
    * only when non-zero. Omitted when they match Aisen's own defaults. */
   function aisenSettingsCode(opts) {
     let s = '';
-    if (opts.level != null && opts.level > 0) s += 'L' + Math.floor(opts.level);
+    const level = normalizeLevel(opts.level);
+    if (level > 0) s += 'L' + level;
     const useStar = opts.starSeeds != null ? opts.starSeeds : DEFAULT_OPT.starSeeds;
     if (!useStar) s += 'Nss';
     return s;
@@ -885,7 +889,7 @@
 
   return {
     CROP, SYMS, FILL, PROVIDERS, FERTBUFFS, GROUPS, RANK_W, DEFAULT_OPT,
-    groupSyms, initShares, shareOf, cropBias, buffWeights, makeOpts, normalizeBuffOrder, starChanceOf,
+    groupSyms, initShares, shareOf, cropBias, buffWeights, makeOpts, normalizeBuffOrder, normalizeLevel, starChanceOf,
     buildInstances, analyzeLayout, scoreFull, scoreTotal,
     analyze: analyzeLayout,
     validateLayout,
