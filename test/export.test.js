@@ -10,7 +10,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const {
   CROP, validateLayout, analyzeLayout, makeOpts, optimizeSynergy, encodeAisen,
-  AISEN_CROP, AISEN_FERT,
+  AISEN_CROP, AISEN_FERT, starChanceOf,
 } = require('../src/garden.js');
 
 // ---- Aisen's own decoding primitives (from saveHandlerGardenBasic.ts) --------
@@ -68,6 +68,16 @@ function gridEquals(a, b) {
   for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) if (a[r][c] !== b[r][c]) return false;
   return true;
 }
+
+test('star chance and Aisen export use the same integer gardening level', () => {
+  const grid = appleTomatoGrid();
+  for (const [level, expected] of [[3.9, 4], [3.5, 4], [3.4, 3], [51, 50], [-5, 0], ['', 0]]) {
+    const opts = makeOpts({ level, starSeeds: false });
+    const suffix = expected ? '_L' + expected + 'Nss' : '_Nss';
+    assert.ok(encodeAisen(grid, opts).endsWith(suffix), 'export level ' + level);
+    assert.equal(starChanceOf(opts, false), 0.25 + 0.02 * expected);
+  }
+});
 
 test('encodeAisen produces a versioned, parseable v0.5 code', () => {
   const grid = appleTomatoGrid();

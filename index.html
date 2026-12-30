@@ -266,11 +266,14 @@
   // scaled down so it never overrides a real difference in items/day.
   const TIEBREAK = { income: 0, yield: 0.02 };
   const PREFSCALE = { income: 0.1, yield: 0.002 };
+  function normalizeLevel(value) {
+    return Math.max(0, Math.min(50, Math.round(Number(value) || 0)));
+  }
   /* Community star-chance model (Aisen's Palia Garden Planner, cited by the wiki):
    * base = 0.25 + (starSeeds ? 0.25 : 0) + level*0.02 ; Quality Boost adds +0.5, capped at 1.0.
    * The author labels this "NOT the actual in-game formula — based off player observations". */
   function starChanceOf(opts, hasQ) {
-    const level = opts.level != null ? opts.level : DEFAULT_OPT.level;
+    const level = normalizeLevel(opts.level);
     const starSeeds = opts.starSeeds != null ? opts.starSeeds : DEFAULT_OPT.starSeeds;
     const base = 0.25 + (starSeeds ? 0.25 : 0) + level * 0.02;
     return hasQ ? Math.min(1, base + 0.5) : base;
@@ -940,7 +943,8 @@
    * only when non-zero. Omitted when they match Aisen's own defaults. */
   function aisenSettingsCode(opts) {
     let s = '';
-    if (opts.level != null && opts.level > 0) s += 'L' + Math.floor(opts.level);
+    const level = normalizeLevel(opts.level);
+    if (level > 0) s += 'L' + level;
     const useStar = opts.starSeeds != null ? opts.starSeeds : DEFAULT_OPT.starSeeds;
     if (!useStar) s += 'Nss';
     return s;
@@ -1070,7 +1074,7 @@
 
   return {
     CROP, SYMS, FILL, PROVIDERS, FERTBUFFS, GROUPS, RANK_W, DEFAULT_OPT,
-    groupSyms, initShares, shareOf, cropBias, buffWeights, makeOpts, normalizeBuffOrder, starChanceOf,
+    groupSyms, initShares, shareOf, cropBias, buffWeights, makeOpts, normalizeBuffOrder, normalizeLevel, starChanceOf,
     buildInstances, analyzeLayout, scoreFull, scoreTotal,
     analyze: analyzeLayout,
     validateLayout,
@@ -1088,7 +1092,7 @@
 const {
   CROP, SYMS, FILL, PROVIDERS, FERTBUFFS, GROUPS,
   groupSyms, initShares, analyze, optimizeSynergy, cycleText, encodeAisen,
-  decodeAisen, validateLayout,
+  decodeAisen, validateLayout, normalizeLevel,
 } = Garden;
 /* ---------- user options (UI state, passed into the shared logic) ---------- */
 const OPT={
@@ -1421,7 +1425,7 @@ function importAisen(){
   // toggle it back. Fertilizer is NOT restored: the grid stores only crop symbols
   // and the assignment is re-derived in analyzeLayout on the next Optimize.
   const hasSettings=code.split('_').length>3;
-  if(res.level!=null){ const lv=Math.max(0,Math.min(50,res.level)); OPT.level=lv; document.getElementById('levelInput').value=lv; }
+  if(res.level!=null){ const lv=normalizeLevel(res.level); OPT.level=lv; document.getElementById('levelInput').value=lv; }
   if(hasSettings){ OPT.starSeeds=res.starSeeds; document.getElementById('starSeedsToggle').checked=res.starSeeds; }
   input.value='';
   render(); clearStale();
@@ -1507,7 +1511,11 @@ document.getElementById('objectiveIncome').onchange=()=>{OPT.objective='income';
 document.getElementById('objectiveYield').onchange=()=>{OPT.objective='yield';renderBuffOrder();markStale();};
 document.getElementById('cropMixToggle').onchange=(e)=>{OPT.cropMix=e.target.checked;renderWeights();markStale();};
 document.getElementById('starSeedsToggle').onchange=(e)=>{OPT.starSeeds=e.target.checked;markStale();};
-document.getElementById('levelInput').onchange=(e)=>{OPT.level=Math.max(0,Math.min(50,+e.target.value||0));markStale();};
+document.getElementById('levelInput').onchange=(e)=>{
+  OPT.level=normalizeLevel(e.target.value);
+  e.target.value=OPT.level;
+  markStale();
+};
 for(const b of FERTBUFFS){
   const t=document.getElementById('fert'+b);
   if(t)t.onchange=(e)=>{OPT.fert[b]=e.target.checked;markStale();};
